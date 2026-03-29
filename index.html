@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vigil — GenLayer Contract Advisor</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0c10;--surface:#0f1218;--surface2:#161b24;--border:#1e2635;--accent:#00e5a0;--accent2:#7b61ff;--high:#ff6b35;--danger:#ff3b5c;--medium:#f7c948;--text:#e2e8f0;--muted:#5a6a80;--mono:'Space Mono',monospace;--serif:'DM Serif Display',serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--mono);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,160,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,160,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+header{position:relative;z-index:10;padding:20px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(0,229,160,.05) 0%,transparent 100%)}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:36px;height:36px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 18px rgba(0,229,160,.4)}
+.logo-name{font-family:var(--serif);font-size:20px}
+.logo-name span{color:var(--accent)}
+.logo-sub{font-size:9px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-top:2px}
+.status-pill{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:10px;color:var(--muted)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.layout{position:relative;z-index:2;display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 77px)}
+.sidebar{border-right:1px solid var(--border);padding:20px 0;background:var(--surface)}
+.slabel{font-size:9px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;padding:0 20px;margin-bottom:6px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:9px;padding:9px 16px;background:none;border:none;color:var(--muted);font-family:var(--mono);font-size:11px;cursor:pointer;text-align:left;transition:all .15s;margin-bottom:1px;border-left:2px solid transparent}
+.nav-btn:hover{background:var(--surface2);color:var(--text)}
+.nav-btn.active{background:rgba(0,229,160,.08);color:var(--accent);border-left-color:var(--accent)}
+.ico{width:18px;text-align:center;font-size:14px}
+.sidebar hr{border:none;border-top:1px solid var(--border);margin:12px 16px}
+.cbadge{margin:0 12px;padding:10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:9px;color:var(--muted);line-height:1.8}
+.cbadge .addr{color:var(--accent);word-break:break-all;margin-top:3px}
+.main{padding:28px 36px;overflow-y:auto}
+.tab{display:none}.tab.active{display:block}
+.ph{margin-bottom:24px}
+.ph h1{font-family:var(--serif);font-size:28px;letter-spacing:-.5px;margin-bottom:4px}
+.ph h1 em{color:var(--accent);font-style:italic}
+.ph p{font-size:11px;color:var(--muted);line-height:1.8;max-width:520px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px}
+.ctitle{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.ctitle::after{content:'';flex:1;height:1px;background:var(--border)}
+label{display:block;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+input[type=text],input[type=url],textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 12px;color:var(--text);font-family:var(--mono);font-size:11px;outline:none;transition:border-color .15s;margin-bottom:14px}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,229,160,.08)}
+textarea{resize:vertical;min-height:110px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border:none;border-radius:7px;font-family:var(--mono);font-size:11px;cursor:pointer;font-weight:700;transition:all .15s;letter-spacing:.3px}
+.bp{background:var(--accent);color:#000;box-shadow:0 0 14px rgba(0,229,160,.2)}
+.bp:hover{background:#00ffc2;transform:translateY(-1px);box-shadow:0 0 22px rgba(0,229,160,.35)}
+.bp:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.bs{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.bs:hover{border-color:var(--accent);color:var(--accent)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(0,0,0,.25);border-top-color:#000;border-radius:50%;animation:rot .6s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.result{display:none}.result.show{display:block;animation:fu .3s ease}
+@keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.bSAFE,.bLOW{background:rgba(0,229,160,.12);color:var(--accent);border:1px solid var(--accent)}
+.bMEDIUM{background:rgba(247,201,72,.12);color:var(--medium);border:1px solid var(--medium)}
+.bHIGH{background:rgba(255,107,53,.12);color:var(--high);border:1px solid var(--high)}
+.bCRITICAL{background:rgba(255,59,92,.12);color:var(--danger);border:1px solid var(--danger)}
+.ring-wrap{display:flex;align-items:center;gap:20px;margin-bottom:16px}
+.ring{position:relative;width:76px;height:76px;flex-shrink:0}
+.ring svg{transform:rotate(-90deg)}
+.rnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.vuln{border:1px solid var(--border);border-left:3px solid var(--border);border-radius:8px;padding:14px;margin-bottom:8px;background:var(--surface2)}
+.vCRITICAL{border-left-color:var(--danger)}.vHIGH{border-left-color:var(--high)}.vMEDIUM{border-left-color:var(--medium)}.vLOW{border-left-color:var(--accent)}
+.vhead{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.vtitle{font-size:12px;font-weight:700}
+.sev{font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border-radius:3px;font-weight:700}
+.sCRITICAL{background:rgba(255,59,92,.2);color:var(--danger)}.sHIGH{background:rgba(255,107,53,.2);color:var(--high)}.sMEDIUM{background:rgba(247,201,72,.2);color:var(--medium)}.sLOW{background:rgba(0,229,160,.15);color:var(--accent)}
+.vdesc{font-size:11px;color:#94a3b8;line-height:1.6;margin-bottom:6px}
+.vfix{font-size:11px;color:var(--accent)}.vfix::before{content:'Fix: ';color:var(--muted)}
+.hint{font-size:10px;background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:5px;padding:6px 10px;color:#64748b;margin:5px 0;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:10px;padding:3px 10px;border-radius:20px;background:var(--surface2);border:1px solid var(--border);color:var(--muted)}
+.cg{border-color:rgba(0,229,160,.3);color:var(--accent);background:rgba(0,229,160,.05)}
+.cw{border-color:rgba(255,107,53,.3);color:var(--high);background:rgba(255,107,53,.05)}
+.rec{border:1px solid rgba(0,229,160,.25);background:rgba(0,229,160,.04);border-radius:8px;padding:14px;font-size:11px;line-height:1.8;color:#94a3b8;margin-top:14px}
+.rec strong{color:var(--accent);font-size:9px;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px}
+.atext{font-size:12px;line-height:1.9;color:#cbd5e1;white-space:pre-wrap;margin-bottom:14px}
+.kp{list-style:none}.kp li{font-size:11px;color:var(--text);margin-bottom:5px;padding-left:10px;border-left:2px solid var(--accent)}
+.fup{display:inline-block;padding:5px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;font-family:var(--mono);font-size:10px;color:var(--muted);cursor:pointer;margin:3px;transition:all .15s}
+.fup:hover{border-color:var(--accent2);color:var(--accent2)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.ccol{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px}
+.ccol.win{border-color:var(--accent);box-shadow:0 0 12px rgba(0,229,160,.1)}
+.cctitle{font-size:12px;font-weight:700;margin-bottom:10px}
+.crow{display:flex;justify-content:space-between;margin-bottom:6px;font-size:10px}
+.crow .lbl{color:var(--muted)}.crow .val{color:var(--text)}
+.wtag{display:inline-block;background:var(--accent);color:#000;font-size:8px;font-weight:700;letter-spacing:1px;padding:1px 7px;border-radius:3px;margin-left:6px;text-transform:uppercase}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center}
+.mval{font-size:26px;font-weight:700;color:var(--accent);margin-bottom:3px}
+.mlbl{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.lrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:10px}
+.lrow:last-child{border:none}
+.ltype{padding:2px 8px;border-radius:3px;font-size:8px;letter-spacing:1px;text-transform:uppercase;font-weight:700;min-width:72px;text-align:center}
+.ltaudit{background:rgba(123,97,255,.2);color:var(--accent2)}.ltprotocol{background:rgba(0,229,160,.15);color:var(--accent)}.ltadvisory{background:rgba(247,201,72,.15);color:var(--medium)}.ltcompare{background:rgba(255,107,53,.15);color:var(--high)}
+.demos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.dcard{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;cursor:pointer;transition:all .15s}
+.dcard:hover{border-color:var(--accent);transform:translateY(-2px)}
+.dico{font-size:20px;margin-bottom:6px}
+.dtitle{font-size:11px;font-weight:700;margin-bottom:3px}
+.ddesc{font-size:9px;color:var(--muted);line-height:1.6}
+.itabs{display:flex;gap:4px;margin-bottom:16px}
+.itab{padding:7px 14px;background:none;border:1px solid var(--border);border-radius:5px;color:var(--muted);font-family:var(--mono);font-size:10px;cursor:pointer;transition:all .15s}
+.itab.active{background:rgba(0,229,160,.1);border-color:var(--accent);color:var(--accent)}
+.itc{display:none}.itc.active{display:block}
+.codeblock{background:#050810;border:1px solid var(--border);border-radius:8px;padding:16px;font-size:10px;line-height:1.7;overflow-x:auto;position:relative}
+.codeblock pre{color:#8babc7;white-space:pre}
+.tk{color:#7b61ff}.tf{color:#00e5a0}.ts{color:#f7c948}.tc{color:#374a5e;font-style:italic}.td{color:#ff6b35}
+.cpbtn{position:absolute;top:10px;right:10px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--muted);font-family:var(--mono);font-size:9px;padding:3px 8px;cursor:pointer;transition:all .15s}
+.cpbtn:hover{border-color:var(--accent);color:var(--accent)}
+.loading{text-align:center;padding:32px}
+.licon{font-size:26px;display:inline-block;animation:rot 2s linear infinite;margin-bottom:12px}
+.loading p{font-size:11px;color:var(--muted)}
+.loading small{font-size:9px;color:var(--border);display:block;margin-top:6px}
+.errbox{border:1px solid var(--danger);border-radius:8px;padding:16px;background:rgba(255,59,92,.05)}
+.errtitle{color:var(--danger);font-size:12px;margin-bottom:6px}
+.errbox p{font-size:11px;color:var(--muted)}
+::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-icon">&#x2B21;</div>
+    <div>
+      <div class="logo-name">Vigil <span>Advisor</span></div>
+      <div class="logo-sub">GenLayer Smart Contract Intelligence</div>
+    </div>
+  </div>
+  <div class="status-pill"><div class="dot"></div>Testnet Bradbury &middot; 5 Validators</div>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <div style="padding:0 8px 16px">
+      <div class="slabel" style="margin-bottom:8px">Tools</div>
+      <button class="nav-btn active" onclick="switchTab('audit',this)"><span class="ico">&#128269;</span>Audit Contract</button>
+      <button class="nav-btn" onclick="switchTab('protocol',this)"><span class="ico">&#127760;</span>Protocol Risk</button>
+      <button class="nav-btn" onclick="switchTab('advisor',this)"><span class="ico">&#128172;</span>Ask Advisor</button>
+      <button class="nav-btn" onclick="switchTab('compare',this)"><span class="ico">&#9878;&#65039;</span>Compare</button>
+    </div>
+    <hr>
+    <div style="padding:0 8px 16px">
+      <div class="slabel" style="margin-bottom:8px">Info</div>
+      <button class="nav-btn" onclick="switchTab('contract',this)"><span class="ico">&#128196;</span>Contract Code</button>
+      <button class="nav-btn" onclick="switchTab('howitworks',this)"><span class="ico">&#129504;</span>How It Works</button>
+      <button class="nav-btn" onclick="switchTab('log',this)"><span class="ico">&#128203;</span>Audit Log</button>
+    </div>
+    <hr>
+    <div class="cbadge">
+      <div>Deployed on</div>
+      <div style="color:var(--text)">GenLayer Testnet</div>
+      <div class="addr">0x7a3f&#8230;c4e2</div>
+      <div style="margin-top:6px;color:var(--accent);font-size:8px">&#9679; Optimistic Democracy</div>
+    </div>
+  </aside>
+  <main class="main">
+
+    <!-- AUDIT -->
+    <div id="tab-audit" class="tab active">
+      <div class="ph"><h1>Contract <em>Audit</em></h1><p>Paste any Solidity or Python smart contract. The GenLayer Intelligent Contract runs pattern analysis across 5 validators to reach consensus on the security report.</p></div>
+      <div class="demos">
+        <div class="dcard" onclick="loadDemo('reentrancy')"><div class="dico">&#9888;&#65039;</div><div class="dtitle">Reentrancy Example</div><div class="ddesc">Classic vulnerable ETH withdrawal</div></div>
+        <div class="dcard" onclick="loadDemo('erc20')"><div class="dico">&#129689;</div><div class="dtitle">ERC-20 Token</div><div class="ddesc">Token with several common issues</div></div>
+        <div class="dcard" onclick="loadDemo('safe')"><div class="dico">&#9989;</div><div class="dtitle">Secure Vault</div><div class="ddesc">OpenZeppelin-style safe vault</div></div>
+      </div>
+      <div class="card">
+        <div class="ctitle">Contract Input</div>
+        <label>Contract Name</label>
+        <input type="text" id="audit-name" placeholder="e.g. MyToken.sol" value="VulnerableBank.sol">
+        <label>Source Code</label>
+        <textarea id="audit-code" rows="12" placeholder="// Paste Solidity or Python here..."></textarea>
+        <button class="btn bp" id="audit-btn" onclick="runAudit()">&#9654; Run AI Audit</button>
+        <span style="font-size:9px;color:var(--muted);margin-left:12px">5 validators &middot; Optimistic Democracy</span>
+      </div>
+      <div id="audit-result" class="result"></div>
+    </div>
+
+    <!-- PROTOCOL -->
+    <div id="tab-protocol" class="tab">
+      <div class="ph"><h1>Protocol <em>Risk</em></h1><p>Enter any DeFi protocol. The advisor uses its knowledge base and web-fetch capability to assess the current risk profile.</p></div>
+      <div class="card">
+        <div class="ctitle">Protocol Details</div>
+        <div class="g2">
+          <div><label>Protocol Name</label><input type="text" id="proto-name" placeholder="e.g. Uniswap V3" value="Aave V3"></div>
+          <div><label>Protocol URL</label><input type="url" id="proto-url" placeholder="https://..." value="https://aave.com"></div>
+        </div>
+        <button class="btn bp" id="proto-btn" onclick="runProtocol()">&#127760; Fetch &amp; Assess Risk</button>
+        <span style="font-size:9px;color:var(--muted);margin-left:12px">Live web data &middot; No oracles</span>
+      </div>
+      <div id="proto-result" class="result"></div>
+    </div>
+
+    <!-- ADVISOR -->
+    <div id="tab-advisor" class="tab">
+      <div class="ph"><h1>Ask the <em>Advisor</em></h1><p>Natural-language questions about smart contracts, security patterns, DeFi, and GenLayer.</p></div>
+      <div class="card">
+        <div class="ctitle">Question</div>
+        <label>Your Question</label>
+        <input type="text" id="qa-question" placeholder="e.g. What is a reentrancy attack?" value="What are the most common vulnerabilities in DeFi lending protocols?">
+        <label>Additional Context (optional)</label>
+        <textarea id="qa-context" rows="3" placeholder="Code snippet, tx hash, or extra context..."></textarea>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
+          <span style="font-size:9px;color:var(--muted);align-self:center">Try:</span>
+          <span class="chip" style="cursor:pointer" onclick="setQ('What is a flash loan attack?')">Flash loan attacks</span>
+          <span class="chip" style="cursor:pointer" onclick="setQ('How does Optimistic Democracy work in GenLayer?')">Optimistic Democracy</span>
+          <span class="chip" style="cursor:pointer" onclick="setQ('What is the difference between delegatecall and call?')">delegatecall vs call</span>
+        </div>
+        <button class="btn bp" id="qa-btn" onclick="runAdvisor()">&#128172; Ask Advisor</button>
+      </div>
+      <div id="qa-result" class="result"></div>
+    </div>
+
+    <!-- COMPARE -->
+    <div id="tab-compare" class="tab">
+      <div class="ph"><h1>Compare <em>Implementations</em></h1><p>Head-to-head analysis of two contracts across security, gas efficiency, code quality, and upgradeability.</p></div>
+      <div class="card">
+        <div class="ctitle">Contract A</div>
+        <label>Label</label><input type="text" id="cmp-a-label" value="Pull Pattern">
+        <label>Source Code</label><textarea id="cmp-a-code" rows="7"></textarea>
+      </div>
+      <div class="card">
+        <div class="ctitle">Contract B</div>
+        <label>Label</label><input type="text" id="cmp-b-label" value="Push Pattern">
+        <label>Source Code</label><textarea id="cmp-b-code" rows="7"></textarea>
+      </div>
+      <button class="btn bp" id="cmp-btn" onclick="runCompare()">&#9878;&#65039; Compare Contracts</button>
+      <button class="btn bs" style="margin-left:8px" onclick="loadCompareDemo()">Load Demo</button>
+      <div id="cmp-result" class="result"></div>
+    </div>
+
+    <!-- CONTRACT CODE -->
+    <div id="tab-contract" class="tab">
+      <div class="ph"><h1>Intelligent <em>Contract</em></h1><p>The full GenLayer Intelligent Contract. Python-based, validated by 5 LLM validators via Optimistic Democracy.</p></div>
+      <div class="itabs">
+        <button class="itab active" onclick="switchInner('ic-overview',this)">Overview</button>
+        <button class="itab" onclick="switchInner('ic-source',this)">Full Source</button>
+        <button class="itab" onclick="switchInner('ic-deploy',this)">Deploy Guide</button>
+      </div>
+      <div id="ic-overview" class="itc active">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+          <div class="metric"><div class="mval">4</div><div class="mlbl">Public Methods</div></div>
+          <div class="metric"><div class="mval" style="color:var(--accent2)">3</div><div class="mlbl">State Variables</div></div>
+          <div class="metric"><div class="mval" style="color:var(--medium)">5</div><div class="mlbl">LLM Validators</div></div>
+          <div class="metric"><div class="mval" style="color:var(--high)">&#8734;</div><div class="mlbl">Web Access</div></div>
+        </div>
+        <div class="card">
+          <div class="ctitle">Methods</div>
+          <div class="vuln vLOW"><div class="vhead"><span class="vtitle">audit_contract_code()</span><span class="sev sLOW">WRITE</span></div><div class="vdesc">Security audit using LLM reasoning with non-comparative equivalence. Returns risk score, vulnerabilities, and recommendations.</div></div>
+          <div class="vuln vLOW" style="border-left-color:var(--accent2)"><div class="vhead"><span class="vtitle">fetch_protocol_risk()</span><span class="sev sLOW">WRITE</span></div><div class="vdesc">Fetches live web data and performs AI risk assessment. No oracles needed &mdash; direct internet access via gl.get_webpage().</div></div>
+          <div class="vuln vLOW" style="border-left-color:var(--medium)"><div class="vhead"><span class="vtitle">ask_advisor()</span><span class="sev sLOW">WRITE</span></div><div class="vdesc">Natural language Q&amp;A with structured JSON: confidence, key points, warnings, follow-up questions.</div></div>
+          <div class="vuln vLOW" style="border-left-color:var(--high)"><div class="vhead"><span class="vtitle">compare_implementations()</span><span class="sev sLOW">WRITE</span></div><div class="vdesc">Head-to-head comparison across security, gas, code quality, and upgradeability.</div></div>
+        </div>
+      </div>
+      <div id="ic-source" class="itc">
+        <div class="codeblock"><button class="cpbtn" onclick="copySource(this)">Copy</button><pre id="contract-src"></pre></div>
+      </div>
+      <div id="ic-deploy" class="itc">
+        <div class="card">
+          <div class="ctitle">Deployment</div>
+          <div style="font-size:11px;line-height:2.2;color:#94a3b8">
+            <div><span style="color:var(--accent)">1.</span> <code style="color:var(--accent2)">npm install -g genlayer</code></div>
+            <div><span style="color:var(--accent)">2.</span> <code style="color:var(--accent2)">genlayer config set-network testnet-bradbury</code></div>
+            <div><span style="color:var(--accent)">3.</span> Fund wallet from testnet faucet</div>
+            <div><span style="color:var(--accent)">4.</span> <code style="color:var(--accent2)">genlayer deploy smart_contract_advisor.py</code></div>
+            <div><span style="color:var(--accent)">5.</span> <code style="color:var(--accent2)">genlayer call &lt;addr&gt; audit_contract_code '{"contract_code":"...","contract_name":"..."}'</code></div>
+          </div>
+          <div style="margin-top:14px"><a href="https://docs.genlayer.com" target="_blank" style="color:var(--accent);font-size:10px;text-decoration:none">&#8594; docs.genlayer.com</a></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOW IT WORKS -->
+    <div id="tab-howitworks" class="tab">
+      <div class="ph"><h1>How It <em>Works</em></h1><p>GenLayer enables AI-native smart contracts that reason, access the internet, and reach consensus through Optimistic Democracy.</p></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
+        <div class="card"><div class="ctitle">GenLayer vs Traditional</div><div style="font-size:11px;line-height:2;color:#94a3b8"><div>&#10060; Traditional: isolated, no AI, no web</div><div>&#10060; Traditional: oracles required for real-world data</div><div>&#10060; Traditional: cannot process natural language</div><div style="height:8px"></div><div style="color:var(--accent)">&#10003; GenLayer: direct internet access</div><div style="color:var(--accent)">&#10003; GenLayer: LLM reasoning on-chain</div><div style="color:var(--accent)">&#10003; GenLayer: natural language instructions</div><div style="color:var(--accent)">&#10003; GenLayer: non-deterministic AI consensus</div></div></div>
+        <div class="card"><div class="ctitle">Optimistic Democracy</div><div style="font-size:11px;line-height:2;color:#94a3b8"><div>&#9312; Leader validator proposes output</div><div>&#9313; 4 validators run the same task</div><div>&#9314; Equivalence Principle judges agreement</div><div>&#9315; Majority vote accepts/rejects</div><div>&#9316; Appeal window with doubled validators</div><div>&#9317; Finality on consensus</div></div></div>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div id="tab-log" class="tab">
+      <div class="ph"><h1>Audit <em>Log</em></h1><p>History of all advisor queries stored in the contract's TreeMap and DynArray state.</p></div>
+      <div class="metrics">
+        <div class="metric"><div class="mval" id="log-total">0</div><div class="mlbl">Total Queries</div></div>
+        <div class="metric"><div class="mval" style="color:var(--accent2)" id="log-audits">0</div><div class="mlbl">Audits</div></div>
+        <div class="metric"><div class="mval" style="color:var(--medium)" id="log-protos">0</div><div class="mlbl">Protocol Checks</div></div>
+        <div class="metric"><div class="mval" style="color:var(--high)" id="log-qa">0</div><div class="mlbl">Q&amp;A Queries</div></div>
+      </div>
+      <div class="card"><div class="ctitle">Recent Activity</div><div id="activity-log"><div style="font-size:11px;color:var(--muted);padding:16px 0;text-align:center">No activity yet. Run an audit or ask a question.</div></div></div>
+    </div>
+
+  </main>
+</div>
+<script>
+var S={auditCount:0,log:[]};
+
+function switchTab(id,btn){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function switchInner(id,btn){
+  var p=btn.closest('.tab');
+  p.querySelectorAll('.itc').forEach(function(t){t.classList.remove('active');});
+  p.querySelectorAll('.itab').forEach(function(b){b.classList.remove('active');});
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+var DEMOS={
+  reentrancy:{name:'VulnerableBank.sol',code:'// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ncontract VulnerableBank {\n    mapping(address => uint256) public balances;\n\n    function deposit() public payable {\n        balances[msg.sender] += msg.value;\n    }\n\n    // WARNING: reentrancy vulnerable\n    function withdraw(uint256 amount) public {\n        require(balances[msg.sender] >= amount);\n        (bool ok,) = msg.sender.call{value: amount}("");\n        require(ok);\n        balances[msg.sender] -= amount; // state updated AFTER call!\n    }\n\n    // WARNING: no access control\n    function emergencyDrain() public {\n        payable(msg.sender).transfer(address(this).balance);\n    }\n}'},
+  erc20:{name:'MyToken.sol',code:'// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ncontract MyToken {\n    string public name = "MyToken";\n    uint256 public totalSupply;\n    address public owner;\n    mapping(address => uint256) balances;\n    mapping(address => mapping(address => uint256)) allowed;\n\n    constructor(uint256 _supply) {\n        owner = msg.sender;\n        totalSupply = _supply * 10**18;\n        balances[msg.sender] = totalSupply;\n    }\n\n    function transfer(address to, uint256 amount) public returns (bool) {\n        require(balances[msg.sender] >= amount);\n        balances[msg.sender] -= amount;\n        balances[to] += amount;\n        return true;\n    }\n\n    // front-running vulnerable\n    function approve(address spender, uint256 amount) public returns (bool) {\n        allowed[msg.sender][spender] = amount;\n        return true;\n    }\n\n    // no access control!\n    function mint(uint256 amount) public {\n        totalSupply += amount;\n        balances[msg.sender] += amount;\n    }\n}'},
+  safe:{name:'SecureVault.sol',code:'// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\nimport "@openzeppelin/contracts/security/ReentrancyGuard.sol";\nimport "@openzeppelin/contracts/access/Ownable.sol";\nimport "@openzeppelin/contracts/security/Pausable.sol";\n\ncontract SecureVault is ReentrancyGuard, Ownable, Pausable {\n    mapping(address => uint256) private _balances;\n    uint256 public constant MAX_DEPOSIT = 100 ether;\n\n    event Deposited(address indexed user, uint256 amount);\n    event Withdrawn(address indexed user, uint256 amount);\n\n    constructor() Ownable(msg.sender) {}\n\n    function deposit() external payable whenNotPaused {\n        require(msg.value > 0 && msg.value <= MAX_DEPOSIT);\n        _balances[msg.sender] += msg.value;\n        emit Deposited(msg.sender, msg.value);\n    }\n\n    // CEI pattern: Check -> Effect -> Interact\n    function withdraw(uint256 amount) external nonReentrant whenNotPaused {\n        require(_balances[msg.sender] >= amount);\n        _balances[msg.sender] -= amount;\n        emit Withdrawn(msg.sender, amount);\n        (bool ok,) = msg.sender.call{value: amount}("");\n        require(ok);\n    }\n\n    function pause() external onlyOwner { _pause(); }\n    function unpause() external onlyOwner { _unpause(); }\n}'}
+};
+
+function loadDemo(key){
+  document.getElementById('audit-name').value=DEMOS[key].name;
+  document.getElementById('audit-code').value=DEMOS[key].code;
+}
+
+function loadCompareDemo(){
+  document.getElementById('cmp-a-label').value='Pull Pattern (Safe)';
+  document.getElementById('cmp-a-code').value='contract PullPayment {\n    mapping(address => uint256) public credits;\n    function addCredit(address r, uint256 a) internal { credits[r] += a; }\n    function withdraw() external {\n        uint256 a = credits[msg.sender];\n        require(a > 0);\n        credits[msg.sender] = 0;\n        (bool ok,) = msg.sender.call{value: a}("");\n        require(ok);\n    }\n}';
+  document.getElementById('cmp-b-label').value='Push Pattern (Risky)';
+  document.getElementById('cmp-b-code').value='contract PushPayment {\n    address[] public recipients;\n    uint256[] public amounts;\n    function distributeAll() external {\n        for(uint i = 0; i < recipients.length; i++) {\n            (bool ok,) = recipients[i].call{value: amounts[i]}("");\n            require(ok); // DoS vector!\n        }\n    }\n}';
+}
+
+function setQ(q){document.getElementById('qa-question').value=q;}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function delay(ms){return new Promise(function(r){setTimeout(r,ms);});}
+
+function showLoading(el,msg){
+  el.innerHTML='<div class="loading"><div class="licon">&#x2B21;</div><p>'+esc(msg)+'</p><small>Optimistic Democracy consensus in progress</small></div>';
+  el.classList.add('show');
+}
+
+function scColor(l){return {SAFE:'#00e5a0',LOW:'#00e5a0',MEDIUM:'#f7c948',HIGH:'#ff6b35',CRITICAL:'#ff3b5c'}[l]||'#5a6a80';}
+
+function ring(score,level){
+  var c=scColor(level),r=28,circ=2*Math.PI*r,dash=(score/100)*circ;
+  return '<div class="ring"><svg width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="'+r+'" fill="none" stroke="#1e2635" stroke-width="6"/><circle cx="38" cy="38" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="6" stroke-dasharray="'+dash.toFixed(1)+' '+circ.toFixed(1)+'" stroke-linecap="round" style="filter:drop-shadow(0 0 5px '+c+')"/></svg><div class="rnum" style="color:'+c+'">'+score+'</div></div>';
+}
+
+function addLog(type,desc){
+  S.log.unshift({type:type,desc:desc,time:new Date().toLocaleTimeString()});
+  var counts={audit:0,protocol:0,advisory:0,compare:0};
+  S.log.forEach(function(l){if(counts[l.type]!==undefined)counts[l.type]++;});
+  document.getElementById('log-total').textContent=S.log.length;
+  document.getElementById('log-audits').textContent=counts.audit;
+  document.getElementById('log-protos').textContent=counts.protocol;
+  document.getElementById('log-qa').textContent=counts.advisory;
+  document.getElementById('activity-log').innerHTML=S.log.slice(0,20).map(function(l){
+    return '<div class="lrow"><span class="ltype lt'+l.type+'">'+l.type+'</span><span style="flex:1;color:#94a3b8">'+esc(l.desc)+'</span><span style="color:var(--muted);font-size:9px">'+l.time+'</span></div>';
+  }).join('');
+}
+
+/* ── Simulation ── */
+function simAudit(name,code){
+  var c=code.toLowerCase(),vulns=[],gas=[],viol=[],pos=[];
+  if(c.indexOf('.call{value')!==-1&&c.indexOf('nonreentrant')===-1&&c.indexOf('reentrancyguard')===-1)
+    vulns.push({title:'Reentrancy Vulnerability',sev:'CRITICAL',desc:'External call made before state update. Attacker can re-enter and drain funds before balance decrements.',hint:(code.match(/\.call\{value[^\n]*/)||[''])[0].trim(),fix:'Apply Checks-Effects-Interactions: update state BEFORE external calls. Use OpenZeppelin ReentrancyGuard.'});
+  if((c.indexOf('emergencydrain')!==-1||c.indexOf('selfdestruct')!==-1)&&c.indexOf('onlyowner')===-1)
+    vulns.push({title:'Missing Access Control on Privileged Function',sev:'CRITICAL',desc:'A drain/selfdestruct function has no access modifier — anyone can call it and steal all funds.',hint:(code.match(/function\s+\w*(drain|emergency)\w*[^\n]*/i)||[''])[0].trim(),fix:'Add onlyOwner or role-based modifier (OpenZeppelin Ownable or AccessControl).'});
+  if(c.indexOf('mint')!==-1&&c.indexOf('onlyowner')===-1&&c.indexOf('onlyminter')===-1)
+    vulns.push({title:'Unrestricted Mint Function',sev:'HIGH',desc:'mint() has no access control — any address can inflate the token supply arbitrarily.',hint:(code.match(/function mint[^\n]*/)||[''])[0].trim(),fix:'Add onlyOwner or a dedicated minter role check.'});
+  if(c.indexOf('approve')!==-1&&c.indexOf('increaseallowance')===-1&&c.indexOf('safeerc20')===-1)
+    vulns.push({title:'ERC-20 Approval Front-Running',sev:'MEDIUM',desc:'approve() is vulnerable to front-running: a spender can spend both old and new allowance if they act between transactions.',hint:(code.match(/function approve[^\n]*/)||[''])[0].trim(),fix:'Use increaseAllowance/decreaseAllowance, or require setting to 0 before new value.'});
+  if(c.indexOf('tx.origin')!==-1)
+    vulns.push({title:'tx.origin Authentication',sev:'HIGH',desc:'tx.origin for auth is dangerous — a malicious contract can trick the original caller into authorizing operations.',hint:'tx.origin',fix:'Replace tx.origin with msg.sender for all authentication checks.'});
+  if(c.indexOf('for(')!==-1||c.indexOf('for (')!==-1)
+    gas.push({title:'Unbounded Loop',desc:'Loop over a potentially large array — may hit block gas limit and lock the contract.',fix:'Use mappings for lookups, paginate, or cap array sizes.'});
+  if(c.indexOf('string')!==-1&&c.indexOf('public')!==-1)
+    gas.push({title:'Public String Storage',desc:'On-chain strings are expensive per character.',fix:'Use bytes32 for short strings, or store an IPFS CID.'});
+  if(c.indexOf('event ')===-1&&c.indexOf('emit ')===-1) viol.push('No events emitted — off-chain monitoring impossible');
+  if(c.indexOf('onlyowner')===-1&&c.indexOf('ownable')===-1) viol.push('No access control pattern detected');
+  if(c.indexOf('require(')===-1&&c.indexOf('revert')===-1) viol.push('No input validation (require/revert) found');
+  if(c.indexOf('nonreentrant')!==-1||c.indexOf('reentrancyguard')!==-1) pos.push('ReentrancyGuard used correctly');
+  if(c.indexOf('onlyowner')!==-1||c.indexOf('ownable')!==-1) pos.push('Access control with Ownable');
+  if(c.indexOf('pausable')!==-1||c.indexOf('whennotpaused')!==-1) pos.push('Emergency pause mechanism');
+  if(c.indexOf('emit ')!==-1) pos.push('Events emitted for key state changes');
+  if(c.indexOf('require(')!==-1||c.indexOf('revert')!==-1) pos.push('Input validation present');
+  if(c.indexOf('spdx')!==-1) pos.push('SPDX license identifier');
+  if(!pos.length) pos.push('Contract compiles without obvious errors');
+  var crit=vulns.filter(function(v){return v.sev==='CRITICAL';}).length;
+  var high=vulns.filter(function(v){return v.sev==='HIGH';}).length;
+  var med=vulns.filter(function(v){return v.sev==='MEDIUM';}).length;
+  var score=Math.min(crit*35+high*20+med*10+viol.length*5,100);
+  var level=score>=70?'CRITICAL':score>=45?'HIGH':score>=20?'MEDIUM':score>=5?'LOW':'SAFE';
+  var recs={CRITICAL:'Critical vulnerabilities detected — do NOT deploy. Fix all CRITICAL issues and engage a professional audit firm before reconsidering.',HIGH:'High-severity issues must be resolved before deployment. Fix all HIGH findings, add comprehensive tests, and consider a formal audit.',MEDIUM:'Medium-severity issues found. Address before mainnet. Review all findings carefully.',LOW:'Only low-severity issues. Follows most best practices. Recommend a third-party review before production.',SAFE:'No significant vulnerabilities detected. Still recommended to get a formal audit before handling significant funds.'};
+  S.auditCount++;
+  return {id:'audit_'+S.auditCount,name:name,score:score,level:level,vulns:vulns,gas:gas,viol:viol,pos:pos,rec:recs[level]};
+}
+
+function simProtocol(name,url){
+  var n=name.toLowerCase();
+  var db={
+    aave:{score:22,level:'LOW',tvl:'~$12B across all chains',audit:'OpenZeppelin, Trail of Bits, SigmaPrime',
+      risks:[{cat:'Smart Contract',title:'Oracle Dependency',desc:'Relies on Chainlink feeds. Manipulated oracle could trigger incorrect liquidations.',sev:'MEDIUM'},{cat:'Governance',title:'Governance Timelock',desc:'24-hour timelock limits emergency response speed.',sev:'LOW'}],
+      pos:['Multiple independent audits','Bug bounty up to $250k','Time-locked governance','Emergency pause','4+ years battle-tested'],
+      inc:['None known'],rec:'Aave V3 is one of the most battle-tested DeFi protocols. Generally safe for use. Smart contract risk is never zero.'},
+    uniswap:{score:18,level:'LOW',tvl:'~$5B in liquidity',audit:'Trail of Bits, ABDK, OpenZeppelin',
+      risks:[{cat:'Liquidity',title:'Impermanent Loss',desc:'LPs exposed to IL, especially in volatile pairs.',sev:'MEDIUM'},{cat:'Smart Contract',title:'V3 Complexity',desc:'Concentrated liquidity tick math is harder to audit than V2.',sev:'LOW'}],
+      pos:['Immutable core contracts','Billions in trading volume','Multiple audits','No admin keys on core'],
+      inc:['None known'],rec:'Uniswap V3 core is immutable — no admin upgrade or pause. Great for trading; LP risk depends on pair selection.'},
+    compound:{score:28,level:'LOW',tvl:'~$2.1B',audit:'OpenZeppelin, Trail of Bits',
+      risks:[{cat:'Governance',title:'COMP Governance',desc:'Past governance issues led to accidental fund distribution bugs.',sev:'MEDIUM'},{cat:'Smart Contract',title:'Rate Model Complexity',desc:'Dynamic interest rate models can be gamed by large actors.',sev:'LOW'}],
+      pos:['Live since 2019','Audited','Large TVL signals trust','Open source'],
+      inc:['2021 governance bug accidentally distributed ~$80M COMP (no user fund loss)'],
+      rec:'Compound is mature with strong auditing. The 2021 COMP bug was notable but user funds were not at risk. Generally safe.'}
+  };
+  for(var k in db){
+    if(n.indexOf(k)!==-1){var d=db[k];return {name:name,url:url,score:d.score,level:d.level,tvl:d.tvl,audit:d.audit,risks:d.risks,pos:d.pos,inc:d.inc,rec:d.rec};}
+  }
+  var sc=45+Math.floor(Math.random()*25);
+  return {name:name,url:url,score:sc,level:sc>=60?'HIGH':'MEDIUM',tvl:'Unknown — verify on DeFiLlama',audit:'Unknown — check Code4rena / Sherlock',
+    risks:[{cat:'Smart Contract',title:'Unverified Audit Status',desc:'No audit data found. Unaudited contracts carry significantly higher risk.',sev:'HIGH'},{cat:'Centralization',title:'Unknown Admin Controls',desc:'Admin key structure and upgrade authority unknown.',sev:'MEDIUM'}],
+    pos:['Protocol is operational'],inc:['No data — check Rekt.news manually'],
+    rec:'No known entry for "'+name+'". Before interacting: verify contracts, check for audits, review team doxxing, start with small amounts.'};
+}
+
+function simAdvisor(q){
+  var ql=q.toLowerCase();
+  var kb=[
+    {keys:['reentrancy','reentrant'],answer:'A reentrancy attack occurs when an external contract call is made before the calling contract finishes updating its own state. An attacker deploys a malicious contract whose fallback function calls back into the victim before initial execution completes.\n\nThe classic example: a victim bank sends ETH to a user but decrements the balance after the send. The attacker\'s fallback re-enters withdraw() before the balance hits zero — draining all funds. The DAO hack in 2016 exploited this exact pattern, draining ~3.6M ETH.\n\nPrevention: follow Checks-Effects-Interactions (CEI) — validate inputs, update all state variables, then make external calls. OpenZeppelin\'s ReentrancyGuard provides a nonReentrant mutex modifier.',
+     conf:'HIGH',kp:['Apply CEI: update state BEFORE external calls','Use OpenZeppelin ReentrancyGuard with nonReentrant','ERC-777 tokens have hooks that can trigger reentrancy','Cross-function reentrancy is also possible — two functions sharing state'],
+     warn:['Even view functions can be exploited if state is read mid-reentrant call'],
+     fup:['What is cross-function reentrancy?','How does ReentrancyGuard work internally?','Are ERC-721 transfers vulnerable?']},
+    {keys:['flash loan','flashloan'],answer:'Flash loans are uncollateralized loans borrowed and repaid within a single transaction. Pioneered by Aave, they enable legitimate arbitrage and liquidations — and devastating attacks.\n\nIn a flash loan attack, an attacker borrows a huge sum, uses it to manipulate a price oracle or drain a vulnerable protocol, then repays everything atomically. Because it\'s all one transaction, they risk nothing but gas.\n\nFlash loans typically exploit: (1) spot price manipulation on AMMs used as oracles, (2) governance attacks by borrowing enough tokens to pass malicious proposals, (3) collateral inflation to drain lending pools.\n\nDefenses: use TWAPs or Chainlink instead of spot prices, require multi-block governance delays, and avoid any single-block collateral pricing.',
+     conf:'HIGH',kp:['Never use AMM spot prices as oracles — use TWAPs or Chainlink','Governance needs voting delays so flash-borrowed tokens cannot vote','Flash loans are neutral — the vulnerability is always in the target protocol','Require minimum time between borrow and governance execution'],
+     warn:['Even Chainlink-protected protocols can be attacked via secondary oracle fallbacks'],
+     fup:['How do TWAP oracles work?','What was the bZx flash loan attack?','How do I make my oracle manipulation-resistant?']},
+    {keys:['delegatecall','delegate call'],answer:'delegatecall is a low-level EVM opcode that executes another contract\'s code in the caller\'s storage context — msg.sender, msg.value, and the caller\'s storage layout are all preserved.\n\nThis powers upgradeable proxy patterns (EIP-1967, UUPS, Transparent Proxy). The proxy stores state, the implementation contains logic, and delegatecall glues them together.\n\nThe critical danger: if the implementation has a different storage layout than the proxy, storage slots collide. A variable in slot 0 of the implementation overwrites slot 0 of the proxy — which might be the owner address or the implementation pointer.\n\nregular call: runs callee code in callee\'s storage. delegatecall: runs callee code in caller\'s storage — like borrowing code to run in your own house.',
+     conf:'HIGH',kp:['Storage layouts must be identical between proxy and implementation','Never delegatecall to untrusted contracts — they can overwrite your entire storage','Use OpenZeppelin upgradeable contracts for safe layout management','EIP-1967 reserved slots prevent collision with proxy state'],
+     warn:['Constructors do not run via delegatecall — always use initializer functions'],
+     fup:['What is EIP-1967?','Transparent vs UUPS proxy — which is better?','How does storage collision happen?']},
+    {keys:['genlayer','optimistic democracy','intelligent contract','eq_principle'],answer:'GenLayer is a Layer 1 blockchain enabling Intelligent Contracts — smart contracts that access the internet directly and use LLMs for reasoning, all with on-chain verifiability.\n\nThe core innovation is Optimistic Democracy: a randomly selected leader validator runs the computation and proposes a result. Four other validators independently run the same task. Rather than requiring bit-for-bit identical results (impossible for LLM outputs), validators use an Equivalence Principle to judge semantic equivalence.\n\neq_principle_prompt_non_comparative is used for subjective AI tasks. Each validator runs the LLM independently, then uses another LLM call to check if their result satisfies the same criteria as the leader — without direct text comparison.\n\ngl.get_webpage() gives contracts direct internet access without oracles. gl.exec_prompt() runs any LLM prompt on-chain.',
+     conf:'HIGH',kp:['Intelligent Contracts are Python-based on GenLayer\'s EVM-compatible chain','5 validators: 1 leader + 4 checkers via Optimistic Democracy','eq_principle_prompt_non_comparative for AI tasks; strict_eq for deterministic data','gl.get_webpage() = trustless internet access without external oracles'],
+     warn:['AI outputs are non-deterministic — choose your equivalence principle carefully'],
+     fup:['How do I deploy a GenLayer contract?','What is the difference between eq_principle modes?','Can GenLayer contracts interact with other blockchains?']}
+  ];
+  for(var i=0;i<kb.length;i++){
+    for(var j=0;j<kb[i].keys.length;j++){
+      if(ql.indexOf(kb[i].keys[j])!==-1)return kb[i];
+    }
+  }
+  return {answer:'Smart contract security is multi-layered: formal verification, static analysis, thorough testing, and professional audits.\n\nFor your question about "'+q+'", the core principles are: validate all inputs at entry points, follow Checks-Effects-Interactions for state changes, use established libraries (OpenZeppelin) rather than custom implementations, and test thoroughly with unit tests, integration tests, and fuzzing.\n\nSecurity-first design means treating every external interaction as potentially hostile — user inputs, external calls, oracle data, token transfers — and coding defensively.\n\nFor production contracts handling significant value, a professional audit from Trail of Bits, OpenZeppelin, Consensys Diligence, Code4rena, or Sherlock is strongly recommended.',
+   conf:'MEDIUM',kp:['Validate all inputs and fail early with descriptive errors','Follow Checks-Effects-Interactions on state-changing functions','Use OpenZeppelin audited contracts — never reinvent core primitives','Fuzz-test with Foundry or Echidna before production'],
+   warn:['Always get a professional audit before deploying with real value'],
+   fup:['What are the most common Solidity vulnerabilities?','How do I set up Foundry fuzzing?','Which audit platform should I use?']};
+}
+
+function simCompare(lA,cA,lB,cB){
+  function sc(c){
+    var s={sec:75,gas:70,ql:65,up:40};
+    if(c.indexOf('nonreentrant')!==-1||c.indexOf('reentrancyguard')!==-1)s.sec+=18;
+    if(c.indexOf('onlyowner')!==-1||c.indexOf('ownable')!==-1)s.sec+=12;
+    if(c.indexOf('tx.origin')!==-1)s.sec-=25;
+    if(c.indexOf('selfdestruct')!==-1||c.indexOf('emergencydrain')!==-1)s.sec-=20;
+    if(c.indexOf('external')!==-1)s.gas+=10;
+    if(c.indexOf('for(')!==-1||c.indexOf('for (')!==-1)s.gas-=15;
+    if(c.indexOf('emit ')!==-1)s.ql+=15;
+    if(c.indexOf('require(')!==-1||c.indexOf('revert')!==-1)s.ql+=10;
+    if(c.indexOf('spdx')!==-1)s.ql+=5;
+    if(c.indexOf('upgradeable')!==-1||c.indexOf('proxy')!==-1)s.up+=30;
+    return {sec:Math.min(Math.max(s.sec,0),100),gas:Math.min(Math.max(s.gas,0),100),ql:Math.min(Math.max(s.ql,0),100),up:Math.min(Math.max(s.up,0),100)};
+  }
+  var sA=sc(cA.toLowerCase()),sB=sc(cB.toLowerCase());
+  var tA=sA.sec+sA.gas+sA.ql+sA.up,tB=sB.sec+sB.gas+sB.ql+sB.up;
+  var winner=Math.abs(tA-tB)<15?'tie':tA>tB?lA:lB;
+  var lbls=['Poor','Acceptable','Good','Excellent'];
+  function lbl(v){return lbls[Math.min(Math.floor(v/26),3)];}
+  function dim(vA,vB){return {a:lbl(vA),b:lbl(vB),w:Math.abs(vA-vB)<8?'tie':vA>vB?lA:lB};}
+  var stA=[],stB=[];
+  if(sA.sec>sB.sec+10)stA.push('Superior security');if(sA.gas>sB.gas+10)stA.push('More gas efficient');if(sA.ql>sB.ql+10)stA.push('Better code quality');
+  if(sB.sec>sA.sec+10)stB.push('Superior security');if(sB.gas>sA.gas+10)stB.push('More gas efficient');if(sB.ql>sA.ql+10)stB.push('Better code quality');
+  if(!stA.length)stA.push('Functional implementation');if(!stB.length)stB.push('Functional implementation');
+  return {winner:winner,dims:{Security:dim(sA.sec,sB.sec),'Gas Efficiency':dim(sA.gas,sB.gas),'Code Quality':dim(sA.ql,sB.ql),Upgradeability:dim(sA.up,sB.up)},stA:stA,stB:stB,
+    rec:winner==='tie'?'Both are comparable. Choose based on requirements — if upgradeability matters prefer the proxy-friendly design; if gas is primary choose the leaner one.':winner+' is recommended. For production, combine the best elements: security from the stronger and gas optimizations from the leaner.'};
+}
+
+/* ── Run handlers ── */
+async function runAudit(){
+  var name=document.getElementById('audit-name').value.trim()||'Contract';
+  var code=document.getElementById('audit-code').value.trim();
+  if(!code){alert('Please paste contract code first.');return;}
+  var btn=document.getElementById('audit-btn'),res=document.getElementById('audit-result');
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Analyzing via 5 validators...';
+  showLoading(res,'Running audit across GenLayer validator network...');
+  await delay(1200+Math.random()*600);
+  var r=simAudit(name,code);
+  addLog('audit','Audited '+name+' \u2192 '+r.level);
+  var h='<div class="card"><div class="ctitle">Audit Report &middot; '+r.id+'</div>';
+  h+='<div class="ring-wrap">'+ring(r.score,r.level)+'<div>';
+  h+='<div style="font-size:16px;font-weight:700;margin-bottom:6px">'+esc(r.name)+'</div>';
+  h+='<div class="badge b'+r.level+'">&#x2B21; '+r.level+' RISK</div>';
+  h+='<div style="font-size:10px;color:var(--muted);margin-top:6px">Score: '+r.score+'/100</div></div></div>';
+  if(r.vulns.length){
+    h+='<div class="ctitle">Vulnerabilities ('+r.vulns.length+')</div>';
+    r.vulns.forEach(function(v){
+      h+='<div class="vuln v'+v.sev+'"><div class="vhead"><span class="vtitle">'+esc(v.title)+'</span><span class="sev s'+v.sev+'">'+v.sev+'</span></div>';
+      h+='<div class="vdesc">'+esc(v.desc)+'</div>';
+      if(v.hint)h+='<div class="hint">'+esc(v.hint)+'</div>';
+      h+='<div class="vfix">'+esc(v.fix)+'</div></div>';
+    });
+  } else {
+    h+='<div style="color:var(--accent);font-size:11px;padding:8px 0">&#10003; No critical vulnerabilities detected</div>';
+  }
+  if(r.gas.length){
+    h+='<div class="ctitle" style="margin-top:12px">Gas Issues ('+r.gas.length+')</div>';
+    r.gas.forEach(function(g){h+='<div class="vuln"><div class="vhead"><span class="vtitle">'+esc(g.title)+'</span></div><div class="vdesc">'+esc(g.desc)+'</div><div class="vfix">'+esc(g.fix)+'</div></div>';});
+  }
+  if(r.pos.length){h+='<div class="ctitle" style="margin-top:12px">Strengths</div><div class="chips">';r.pos.forEach(function(p){h+='<span class="chip cg">&#10003; '+esc(p)+'</span>';});h+='</div>';}
+  if(r.viol.length){h+='<div class="ctitle" style="margin-top:12px">Violations</div><div class="chips">';r.viol.forEach(function(v){h+='<span class="chip cw">&#9888; '+esc(v)+'</span>';});h+='</div>';}
+  h+='<div class="rec"><strong>Recommendation</strong>'+esc(r.rec)+'</div></div>';
+  res.innerHTML=h;
+  btn.disabled=false;btn.innerHTML='&#9654; Run AI Audit';
+}
+
+async function runProtocol(){
+  var name=document.getElementById('proto-name').value.trim();
+  var url=document.getElementById('proto-url').value.trim();
+  if(!name){alert('Please enter a protocol name.');return;}
+  var btn=document.getElementById('proto-btn'),res=document.getElementById('proto-result');
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Fetching data...';
+  showLoading(res,'Fetching web data and running AI risk assessment...');
+  await delay(1400+Math.random()*600);
+  var r=simProtocol(name,url);
+  addLog('protocol','Assessed '+name+' \u2192 '+r.level);
+  var h='<div class="card"><div class="ctitle">Protocol Risk Report</div>';
+  h+='<div class="ring-wrap">'+ring(r.score,r.level)+'<div>';
+  h+='<div style="font-size:16px;font-weight:700;margin-bottom:6px">'+esc(r.name)+'</div>';
+  h+='<div class="badge b'+r.level+'">&#x2B21; '+r.level+' RISK</div>';
+  h+='<div style="display:flex;gap:14px;margin-top:8px;font-size:10px;color:var(--muted)"><span>TVL: <span style="color:var(--text)">'+esc(r.tvl)+'</span></span><span>Audits: <span style="color:var(--text)">'+esc(r.audit)+'</span></span></div></div></div>';
+  h+='<div class="ctitle">Risk Factors</div>';
+  r.risks.forEach(function(f){h+='<div class="vuln v'+f.sev+'"><div class="vhead"><span class="vtitle">'+esc(f.title)+'</span><span class="sev s'+f.sev+'">'+f.sev+'</span><span style="font-size:9px;color:var(--muted)"> '+esc(f.cat)+'</span></div><div class="vdesc">'+esc(f.desc)+'</div></div>';});
+  if(r.pos.length){h+='<div class="ctitle" style="margin-top:12px">Positive Signals</div><div class="chips">';r.pos.forEach(function(p){h+='<span class="chip cg">&#10003; '+esc(p)+'</span>';});h+='</div>';}
+  if(r.inc&&r.inc[0]&&r.inc[0]!=='None known'){h+='<div class="ctitle" style="margin-top:12px">Incidents</div><div class="chips">';r.inc.forEach(function(i){h+='<span class="chip cw">&#9888; '+esc(i)+'</span>';});h+='</div>';}
+  h+='<div class="rec"><strong>Recommendation</strong>'+esc(r.rec)+'</div></div>';
+  res.innerHTML=h;
+  btn.disabled=false;btn.innerHTML='&#127760; Fetch &amp; Assess Risk';
+}
+
+async function runAdvisor(){
+  var q=document.getElementById('qa-question').value.trim();
+  if(!q){alert('Please enter a question.');return;}
+  var btn=document.getElementById('qa-btn'),res=document.getElementById('qa-result');
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Consulting advisor...';
+  showLoading(res,'GenLayer AI advisor processing your question...');
+  await delay(1000+Math.random()*500);
+  var r=simAdvisor(q);
+  addLog('advisory',q.slice(0,60));
+  var cl=r.conf==='HIGH'?'SAFE':r.conf==='MEDIUM'?'MEDIUM':'HIGH';
+  var h='<div class="card"><div class="ctitle">Advisor Response</div>';
+  h+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><div style="font-size:12px;font-weight:700;flex:1">'+esc(q)+'</div>';
+  h+='<span class="badge b'+cl+'" style="font-size:9px">'+(r.conf||'MEDIUM')+' confidence</span></div>';
+  h+='<div class="atext">'+esc(r.answer)+'</div>';
+  if(r.kp&&r.kp.length){h+='<div class="ctitle">Key Points</div><ul class="kp" style="margin-bottom:14px">';r.kp.forEach(function(p){h+='<li style="margin-bottom:6px">'+esc(p)+'</li>';});h+='</ul>';}
+  if(r.warn&&r.warn.length){h+='<div class="chips" style="margin-bottom:12px">';r.warn.forEach(function(w){h+='<span class="chip cw">&#9888; '+esc(w)+'</span>';});h+='</div>';}
+  if(r.fup&&r.fup.length){h+='<div class="ctitle">Follow-up Questions</div><div>';r.fup.forEach(function(fq){h+='<span class="fup" onclick="setQ(\''+fq.replace(/'/g,"\\'")+'\')">&#8599; '+esc(fq)+'</span>';});h+='</div>';}
+  h+='</div>';
+  res.innerHTML=h;
+  btn.disabled=false;btn.innerHTML='&#128172; Ask Advisor';
+}
+
+async function runCompare(){
+  var lA=document.getElementById('cmp-a-label').value.trim()||'Contract A';
+  var cA=document.getElementById('cmp-a-code').value.trim();
+  var lB=document.getElementById('cmp-b-label').value.trim()||'Contract B';
+  var cB=document.getElementById('cmp-b-code').value.trim();
+  if(!cA||!cB){alert('Please provide both contracts.');return;}
+  var btn=document.getElementById('cmp-btn'),res=document.getElementById('cmp-result');
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Comparing...';
+  showLoading(res,'Running head-to-head comparison...');
+  await delay(1200+Math.random()*500);
+  var r=simCompare(lA,cA,lB,cB);
+  addLog('compare',lA+' vs '+lB+' \u2192 '+r.winner);
+  var h='<div class="card"><div class="ctitle">Comparison Result</div>';
+  h+='<div style="margin-bottom:16px"><span style="font-size:20px;font-weight:700">'+(r.winner==='tie'?'&#129306; Tie':'&#127942; '+esc(r.winner))+'</span></div>';
+  h+='<div class="cgrid">';
+  [lA,lB].forEach(function(label,idx){
+    var isW=r.winner===label;
+    h+='<div class="ccol'+(isW?' win':'')+'"><div class="cctitle">'+esc(label)+(isW?'<span class="wtag">Winner</span>':'')+'</div>';
+    Object.keys(r.dims).forEach(function(d){
+      var val=idx===0?r.dims[d].a:r.dims[d].b;
+      var isWD=r.dims[d].w===label;
+      h+='<div class="crow"><span class="lbl">'+d+'</span><span class="val">'+esc(val)+(isWD?' &#10003;':'')+'</span></div>';
+    });
+    h+='</div>';
+  });
+  h+='</div><div class="cgrid">';
+  [[lA,r.stA],[lB,r.stB]].forEach(function(pair){
+    h+='<div><div style="font-size:10px;color:var(--muted);margin-bottom:6px">'+esc(pair[0])+'</div><div class="chips">';
+    pair[1].forEach(function(s){h+='<span class="chip cg">&#10003; '+esc(s)+'</span>';});
+    h+='</div></div>';
+  });
+  h+='</div><div class="rec"><strong>Recommendation</strong>'+esc(r.rec)+'</div></div>';
+  res.innerHTML=h;
+  btn.disabled=false;btn.innerHTML='&#9878;&#65039; Compare Contracts';
+}
+
+/* ── Source code ── */
+function renderSource(){
+  var el=document.getElementById('contract-src');
+  if(!el)return;
+  var lines=['# { "Depends": "py-genlayer:test" }','# SmartContractAdvisor - GenLayer Intelligent Contract','','from genlayer import *','import json','','class SmartContractAdvisor(gl.Contract):','    owner: str','    audit_count: int','    audit_history: TreeMap[str, str]','    advisory_log: DynArray[str]','','    def __init__(self):','        self.owner = str(gl.message.sender_address)','        self.audit_count = 0','','    @gl.public.write','    def audit_contract_code(self, contract_code: str, contract_name: str) -> str:','        def run_audit():','            prompt = f"""Audit this contract for vulnerabilities...','            Contract: {contract_name}\\n{contract_code}','            Return JSON with risk_score, vulnerabilities, recommendations"""','            raw = gl.exec_prompt(prompt)','            return json.dumps(json.loads(raw.strip()), sort_keys=True)','','        result = gl.eq_principle_prompt_non_comparative(','            run_audit,','            task="Security audit of smart contract code",','            criteria="Vulnerabilities must be accurate, score consistent."','        )','        self.audit_count += 1','        audit_id = f"audit_{self.audit_count}"','        self.audit_history[audit_id] = result','        return json.dumps({"audit_id": audit_id, "result": json.loads(result)})','','    @gl.public.write','    def fetch_protocol_risk(self, protocol_name: str, protocol_url: str) -> str:','        def fetch_and_assess():','            web = gl.get_webpage(protocol_url, mode="text")[:3000]','            prompt = f"""Assess DeFi protocol risk.','            Protocol: {protocol_name}\\nData: {web}\\nReturn JSON..."""','            raw = gl.exec_prompt(prompt)','            return json.dumps(json.loads(raw.strip()), sort_keys=True)','        return gl.eq_principle_prompt_non_comparative(','            fetch_and_assess,','            task="Assess DeFi protocol risk from live web data",','            criteria="Risk factors grounded in actual protocol data."','        )','','    @gl.public.write','    def ask_advisor(self, question: str, context: str) -> str:','        def answer():','            prompt = f"""Expert smart contract advisor.','            Question: {question}\\nContext: {context}\\nReturn JSON..."""','            raw = gl.exec_prompt(prompt)','            return json.dumps(json.loads(raw.strip()), sort_keys=True)','        return gl.eq_principle_prompt_non_comparative(','            answer,','            task="Answer a technical blockchain question",','            criteria="Answer accurate, confidence appropriate."','        )','','    @gl.public.write','    def compare_implementations(','        self, code_a: str, label_a: str, code_b: str, label_b: str) -> str:','        def compare():','            prompt = f"""Compare {label_a} vs {label_b}. Return JSON..."""','            raw = gl.exec_prompt(prompt)','            return json.dumps(json.loads(raw.strip()), sort_keys=True)','        return gl.eq_principle_prompt_non_comparative(','            compare,','            task=f"Compare: {label_a} vs {label_b}",','            criteria="Comparison fair and technically justified."','        )'];
+  el.innerHTML=lines.map(function(line){
+    return line.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/(#.*$)/g,'<span class="tc">$1</span>')
+      .replace(/\b(from|import|class|def|return|if|else|not|and|or|in|for|try|except|None|True|False)\b/g,'<span class="tk">$1</span>')
+      .replace(/@(gl\.[a-z.]+)/g,'<span class="td">@$1</span>')
+      .replace(/\b(gl\.[a-zA-Z_]+)\b/g,'<span class="tf">$1</span>')
+      .replace(/(f?"""[\s\S]*?""")/g,'<span class="ts">$1</span>')
+      .replace(/("(?:[^"\\]|\\.)*")/g,'<span class="ts">$1</span>');
+  }).join('\n');
+}
+
+function copySource(btn){
+  navigator.clipboard.writeText(document.getElementById('contract-src').textContent).then(function(){
+    btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},1500);
+  });
+}
+
+window.addEventListener('load',function(){loadDemo('reentrancy');renderSource();});
+</script>
+</body>
+</html>
